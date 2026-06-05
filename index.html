@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Seen — Tracking Slideshow</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --teal: #0F4C53;
+  --teal-light: rgba(15, 76, 83, 0.08);
+  --amber: #FBBF24;
+  --amber-text: #854F0B;
+  --bg-warm: #FAFAF7;
+  --bg-warmer: #F5F3EC;
+  --text-primary: #0A0908;
+  --text-secondary: #5F5C53;
+  --text-tertiary: #6F6C63;
+  --border-soft: #E8E6DD;
+  --border-softer: #F1EFE8;
+  --green: #16A34A;
+  --green-bg: #DCFCE7;
+  --green-text: #15803D;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 390px;
+  height: 792px;
+  overflow: hidden;
+}
+body {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  background: transparent;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* =========================================================
+   FIGMA-ACCURATE iPhone 15 BLACK FRAME
+   ========================================================= */
+.phone-frame { 
+  background: #0D0D0D;
+  border-radius: 58px;
+  padding: 6px;
+  width: 390px;
+  position: relative;
+  box-shadow: 
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05),
+    inset 0 0 0 2px rgba(0, 0, 0, 0.85);
+}
+/* Power button - right side */
+.phone-frame::after {
+  content: '';
+  position: absolute;
+  right: -2.5px;
+  top: 175px;
+  width: 3.5px;
+  height: 80px;
+  background: linear-gradient(90deg, #1A1A1A, #2A2A2A);
+  border-radius: 0 2px 2px 0;
+}
+/* Volume buttons - left side (two segments) */
+.phone-frame::before {
+  content: '';
+  position: absolute;
+  left: -2.5px;
+  top: 195px;
+  width: 3.5px;
+  height: 38px;
+  background: linear-gradient(90deg, #2A2A2A, #1A1A1A);
+  border-radius: 2px 0 0 2px;
+  box-shadow: 0 50px 0 -8px #2A2A2A, 0 50px 0 -8px #2A2A2A;
+}
+
+.phone-screen { 
+  background: var(--bg-warm); 
+  border-radius: 52px; 
+  overflow: hidden; 
+  height: 780px;
+  position: relative;
+}
+/* Dynamic Island */
+.phone-screen::before {
+  content: '';
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 122px;
+  height: 35px;
+  background: #000;
+  border-radius: 999px;
+  z-index: 50;
+  box-shadow: 
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.04),
+    0 1px 0 rgba(255, 255, 255, 0.02);
+}
+
+/* =========================================================
+   SLIDESHOW WRAPPER - vertical carousel
+   ========================================================= */
+.slideshow-track {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: 2730px;
+  display: flex;
+  flex-direction: row;
+  transition: transform 0.7s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.slide {
+  width: 390px;
+  height: 100%;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.phone-statusbar { 
+  height: 58px; 
+  display: flex; 
+  align-items: center; 
+  justify-content: space-between; 
+  padding: 20px 32px 0; 
+  font-size: 13px; 
+  font-weight: 700; 
+  color: var(--text-primary); 
+  flex-shrink: 0; 
+}
+.phone-statusbar-icons { display: flex; gap: 5px; align-items: center; }
+.phone-statusbar-signal { display: flex; gap: 1.5px; align-items: flex-end; }
+.phone-statusbar-signal span { width: 2.8px; background: var(--text-primary); border-radius: 0.5px; }
+.phone-statusbar-signal span:nth-child(1) { height: 4px; }
+.phone-statusbar-signal span:nth-child(2) { height: 6px; }
+.phone-statusbar-signal span:nth-child(3) { height: 8px; }
+.phone-statusbar-signal span:nth-child(4) { height: 10px; }
+.phone-statusbar-battery { width: 24px; height: 12px; border: 1.3px solid var(--text-primary); border-radius: 3px; padding: 1px; position: relative; }
+.phone-statusbar-battery::after { content: ''; position: absolute; right: -3px; top: 3px; width: 1.5px; height: 4px; background: var(--text-primary); border-radius: 0 1px 1px 0; }
+.phone-statusbar-battery-fill { background: var(--text-primary); height: 100%; border-radius: 1px; width: 80%; }
+.phone-content { flex: 1; padding: 14px 22px 24px; overflow: hidden; display: flex; flex-direction: column; }
+
+/* ====== Header ====== */
+.seen-logo-text { font-size: 13px; font-weight: 800; letter-spacing: 1.2px; }
+.eta-badge {
+  display: flex; align-items: center; gap: 5px;
+  background: rgba(251, 191, 36, 0.15);
+  color: var(--amber-text);
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 10px; font-weight: 800;
+}
+.eta-badge.done { background: rgba(22, 163, 74, 0.12); color: var(--green-text); }
+
+.complaint-meta { margin-top: 16px; }
+.complaint-ref { font-size: 10px; color: var(--text-tertiary); font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; margin-bottom: 4px; }
+.complaint-title { font-size: 17px; font-weight: 800; letter-spacing: -0.3px; line-height: 1.2; }
+.complaint-loc { font-size: 11px; color: var(--text-secondary); margin-top: 3px; }
+
+/* ====== Hero card ====== */
+.hero-stage { 
+  background: linear-gradient(135deg, var(--teal) 0%, #082f34 100%); 
+  border-radius: 20px; padding: 22px 20px; margin-top: 18px; 
+  color: #FFFFFF; position: relative; overflow: hidden;
+  min-height: 230px; display: flex; flex-direction: column;
+}
+.hero-stage::before { 
+  content: ''; position: absolute; top: -50px; right: -50px; 
+  width: 200px; height: 200px; 
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.12) 0%, transparent 60%); 
+  border-radius: 50%; 
+}
+.hero-stage.resolved { 
+  /* Same teal as siblings 1-5 — done state is signaled by the badge, eta-badge,
+     photo proof card, stage pills, and hero title text. No need for a different
+     background color (which was breaking brand cohesion with green). */
+  min-height: auto;
+  padding: 22px 20px;
+}
+.hero-stage.resolved::before { background: radial-gradient(circle, rgba(255,255,255,0.18) 0%, transparent 60%); }
+.hero-stage.resolved .animation-stage { min-height: 90px; margin-top: 14px; margin-bottom: 4px; }
+
+.hero-title { font-size: 22px; font-weight: 800; letter-spacing: -0.4px; line-height: 1.2; position: relative; z-index: 2; }
+.hero-sub { font-size: 12px; color: rgba(255,255,255,0.75); margin-top: 6px; position: relative; z-index: 2; }
+.animation-stage { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; margin-top: 20px; margin-bottom: 6px; min-height: 130px; }
+
+/* Staff section */
+.staff-pending {
+  padding-top: 16px; margin-top: 16px;
+  border-top: 1px solid rgba(255,255,255,0.15); 
+  font-size: 11px; color: rgba(255,255,255,0.6);
+  position: relative; z-index: 2; text-align: center;
+}
+.staff-row { 
+  display: flex; align-items: center; gap: 12px; 
+  padding-top: 16px; margin-top: 16px;
+  border-top: 1px solid rgba(255,255,255,0.15); 
+  position: relative; z-index: 2; 
+}
+.staff-avatar { 
+  width: 40px; height: 40px; border-radius: 50%; 
+  background: #FFFFFF; color: var(--teal); 
+  display: flex; align-items: center; justify-content: center; 
+  font-weight: 800; font-size: 13px; flex-shrink: 0; 
+}
+.staff-info { flex: 1; min-width: 0; }
+.staff-name { font-size: 12px; font-weight: 800; }
+.staff-role { font-size: 10px; color: rgba(255,255,255,0.7); margin-top: 1px; }
+.call-btn { 
+  background: var(--amber); color: var(--text-primary); 
+  border: 0; border-radius: 999px; padding: 8px 13px; 
+  font-size: 11px; font-weight: 800; cursor: pointer; 
+  display: flex; align-items: center; gap: 5px; flex-shrink: 0; 
+  box-shadow: 0 3px 10px rgba(251, 191, 36, 0.35); 
+}
+
+/* Stage bar */
+.stages-bar { 
+  display: flex; align-items: center; gap: 4px; 
+  margin-top: 22px; padding: 18px 4px 0;
+  border-top: 1px solid var(--border-soft);
+}
+.stage-pill { 
+  flex: 1; height: 4px; background: var(--border-soft); border-radius: 999px; 
+  cursor: pointer;
+  transition: transform 0.18s ease, height 0.18s ease, background 0.18s ease;
+}
+.stage-pill:hover { 
+  transform: scaleY(1.4); 
+  background: var(--text-secondary);
+}
+.stage-pill.done { background: var(--teal); }
+.stage-pill.done:hover { background: var(--teal-deep, #082F34); }
+.stage-pill.current { background: var(--amber); height: 6px; box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.2); }
+.stage-pill.current:hover { transform: scaleY(1.2); }
+.stage-pill.done-final { background: var(--green); }
+
+.stages-labels { display: flex; justify-content: space-between; margin-top: 10px; padding: 0 2px; }
+.stage-label { 
+  font-size: 8.5px; font-weight: 700; color: var(--text-tertiary); flex: 1; text-align: center;
+  cursor: pointer;
+  transition: color 0.18s ease;
+}
+.stage-label:hover { color: var(--text-primary); }
+.stage-label.done { color: var(--text-primary); }
+.stage-label.current { color: var(--amber-text); font-weight: 800; }
+.stage-label.done-final { color: var(--green-text); font-weight: 800; }
+
+/* Detail rows */
+.detail-rows { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; }
+.detail-row { background: var(--bg-warmer); border-radius: 10px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; }
+.detail-icon { width: 22px; height: 22px; background: #FFFFFF; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: var(--teal); flex-shrink: 0; }
+.detail-text { font-size: 10.5px; color: var(--text-primary); flex: 1; line-height: 1.4; }
+.detail-text strong { font-weight: 700; }
+.detail-time { font-size: 9px; color: var(--text-tertiary); font-weight: 600; }
+
+/* Photo proof + confirm */
+.proof-card {
+  margin-top: 16px;
+  background: #FFFFFF;
+  border: 1px solid var(--border-soft);
+  border-radius: 14px;
+  padding: 14px;
+  display: flex; gap: 12px; align-items: center;
+}
+.proof-photo {
+  width: 64px; height: 64px; border-radius: 10px;
+  background: var(--bg-warmer);
+  border: 1.5px solid var(--border-soft);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.proof-photo svg { color: var(--text-tertiary); }
+.proof-info { flex: 1; min-width: 0; }
+.proof-label { font-size: 9px; font-weight: 700; color: var(--text-tertiary); letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 4px; }
+.proof-title { font-size: 12px; font-weight: 800; color: var(--text-primary); line-height: 1.3; }
+.proof-meta { font-size: 10px; color: var(--text-secondary); margin-top: 3px; }
+.proof-view { font-size: 10px; font-weight: 700; color: var(--teal); text-decoration: underline; margin-top: 5px; display: inline-block; }
+
+.confirm-card { margin-top: 14px; background: var(--bg-warmer); border-radius: 14px; padding: 16px 14px; text-align: center; position: relative; }
+.confirm-prompt { font-size: 13px; font-weight: 800; color: var(--text-primary); }
+.confirm-sub { font-size: 10px; color: var(--text-secondary); margin-top: 4px; line-height: 1.4; }
+.confirm-actions { display: flex; gap: 8px; margin-top: 12px; position: relative; }
+.confirm-btn {
+  flex: 1;
+  padding: 9px 10px;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  border: 0;
+  position: relative;
+  font-family: inherit;
+  transition: transform 0.14s ease, box-shadow 0.22s ease, background 0.18s ease, border-color 0.18s ease;
+}
+
+/* Yes (primary commit button — dark ink) */
+.confirm-btn.yes {
+  background: var(--text-primary);
+  color: #FFFFFF;
+  box-shadow: 0 2px 6px rgba(10, 9, 8, 0.18);
+}
+.confirm-btn.yes:hover {
+  transform: translateY(-1px);
+  background: #1F1D1B;
+  box-shadow: 0 6px 16px rgba(10, 9, 8, 0.30);
+}
+.confirm-btn.yes:active {
+  transform: scale(0.985);
+  background: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(10, 9, 8, 0.22);
+}
+
+/* No (secondary, soft outline button) */
+.confirm-btn.no {
+  background: #FFFFFF;
+  color: var(--text-primary);
+  border: 1px solid var(--border-soft);
+}
+.confirm-btn.no:hover {
+  transform: translateY(-1px);
+  background: var(--bg-warm);
+  border-color: #D6D2C5;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+.confirm-btn.no:active {
+  transform: scale(0.985);
+  background: var(--bg-warmer);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+/* Hand cursor on "Yes, resolved" — triggered when slide 6 becomes active. */
+/* Tap cursor — frosted-glass indicator matching Screen 1's auto-tap selector */
+.tap-cursor {
+  position: absolute;
+  left: 18%;
+  top: 50%;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  /* frosted glass look */
+  background: rgba(255, 255, 255, 0.32);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(255, 255, 255, 0.78);
+  box-shadow:
+    0 6px 16px rgba(10, 9, 8, 0.18),
+    inset 0 1px 1px rgba(255, 255, 255, 0.6),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.04);
+  z-index: 10;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(20px, -32px) scale(0.7);
+  will-change: transform, opacity;
+}
+/* Inner semi-transparent teal dot — finger-pad feel */
+.tap-cursor::before {
+  content: '';
+  position: absolute;
+  top: 50%; left: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: rgba(15, 76, 83, 0.82);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+}
+/* Pulse ring — expands outward at the press moment */
+.tap-cursor::after {
+  content: '';
+  position: absolute;
+  top: -2px; left: -2px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 2px solid rgba(15, 76, 83, 0.7);
+  opacity: 0;
+}
+.slide.is-active .tap-cursor {
+  animation: cursor-enter-tap 3.4s ease-out 0.4s 1 forwards;
+}
+.slide.is-active .tap-cursor::after {
+  animation: cursor-ring-pulse 3.4s ease-out 0.4s 1 forwards;
+}
+@keyframes cursor-enter-tap {
+  0% { opacity: 0; transform: translate(20px, -32px) scale(0.7); }
+  25% { opacity: 1; transform: translate(8px, -18px) scale(0.95); }
+  40% { opacity: 1; transform: translate(0, -8px) scale(1); }
+  50% { opacity: 1; transform: translate(0, -2px) scale(0.88); }
+  60% { opacity: 1; transform: translate(0, -10px) scale(1); }
+  85% { opacity: 1; transform: translate(0, -10px) scale(1); }
+  100% { opacity: 0; transform: translate(0, -18px) scale(0.9); }
+}
+/* Ring pulse fires at the press moment (~50% of the cursor animation) */
+@keyframes cursor-ring-pulse {
+  0%, 47%   { opacity: 0; transform: scale(1); }
+  50%       { opacity: 0.9; transform: scale(1); }
+  62%       { opacity: 0; transform: scale(2.2); }
+  100%      { opacity: 0; transform: scale(2.2); }
+}
+
+/* Button press ripple on the Yes button — also triggered with active class */
+.confirm-btn.yes-tap-target {
+  position: relative;
+  overflow: hidden;
+}
+.confirm-btn.yes-tap-target::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  background: rgba(255,255,255,0.5);
+  border-radius: 50%;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(1);
+}
+.slide.is-active .confirm-btn.yes-tap-target::after {
+  animation: btn-tap-ripple 3.4s ease-out 0.4s 1 forwards;
+}
+/* Button-press animation — synchronized with the cursor's press at 50% of the cycle.
+   Depresses with cursor, briefly overshoots back, settles. */
+.slide.is-active .confirm-btn.yes-tap-target {
+  animation: btn-yes-press 3.4s ease-out 0.4s 1 forwards;
+}
+@keyframes btn-tap-ripple {
+  0%, 48% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+  52% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  68% { opacity: 0; transform: translate(-50%, -50%) scale(18); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+}
+@keyframes btn-yes-press {
+  0%, 46%   {
+    transform: scale(1);
+    box-shadow: 0 2px 6px rgba(10, 9, 8, 0.18);
+  }
+  50%       {
+    transform: scale(0.97);
+    box-shadow: 0 1px 2px rgba(10, 9, 8, 0.22);
+  }
+  58%       {
+    transform: scale(1.005);
+    box-shadow: 0 3px 9px rgba(10, 9, 8, 0.20);
+  }
+  64%, 100% {
+    transform: scale(1);
+    box-shadow: 0 2px 6px rgba(10, 9, 8, 0.18);
+  }
+}
+
+/* ============================================
+   ANIMATIONS — only animate the visible slide
+   ============================================ */
+
+/* STAGE 1: REPORTED */
+.anim-reported { position: relative; width: 180px; height: 130px; display: flex; align-items: center; justify-content: center; }
+.report-paper {
+  width: 70px; height: 86px; background: #FFFFFF; border-radius: 6px;
+  position: relative; z-index: 4;
+  box-shadow: 0 12px 28px rgba(0,0,0,0.25);
+  animation: paper-tumble 3.2s ease-in-out infinite;
+}
+@keyframes paper-tumble {
+  0% { transform: translateY(-40px) rotate(-15deg) scale(0.7); opacity: 0; }
+  20% { transform: translateY(0) rotate(-3deg) scale(1); opacity: 1; }
+  60% { transform: translateY(0) rotate(2deg) scale(1); opacity: 1; }
+  80% { transform: translateY(8px) rotate(0) scale(0.95); opacity: 0.85; }
+  100% { transform: translateY(8px) rotate(0) scale(0.95); opacity: 0; }
+}
+.report-paper-header { position: absolute; top: 8px; left: 8px; width: 30px; height: 4px; background: var(--teal); border-radius: 1px; }
+.report-paper-line { position: absolute; left: 8px; height: 3px; background: rgba(15, 76, 83, 0.25); border-radius: 1px; }
+.report-paper-line.l1 { top: 22px; right: 8px; }
+.report-paper-line.l2 { top: 32px; right: 22px; }
+.report-paper-line.l3 { top: 42px; right: 12px; }
+.report-paper-line.l4 { top: 52px; right: 24px; }
+.report-paper-line.l5 { top: 62px; right: 16px; }
+.report-stamp { position: absolute; bottom: 6px; right: 6px; width: 22px; height: 22px; background: var(--green); border-radius: 50%; display: flex; align-items: center; justify-content: center; animation: stamp-pop 3.2s ease-out infinite; z-index: 5; }
+@keyframes stamp-pop {
+  0%, 35% { transform: scale(0); opacity: 0; }
+  45% { transform: scale(1.3); opacity: 1; }
+  55%, 80% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1); opacity: 0; }
+}
+.report-rings { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 1; }
+.report-ring { position: absolute; width: 80px; height: 80px; border-radius: 50%; border: 2px solid rgba(251, 191, 36, 0.55); animation: report-ring-out 3.2s ease-out infinite; }
+.report-ring:nth-child(1) { animation-delay: 0.6s; }
+.report-ring:nth-child(2) { animation-delay: 1.2s; }
+.report-ring:nth-child(3) { animation-delay: 1.8s; }
+@keyframes report-ring-out {
+  0% { transform: scale(0.5); opacity: 0.9; border-width: 3px; }
+  100% { transform: scale(2.4); opacity: 0; border-width: 1px; }
+}
+
+/* STAGE 2: ROUTED */
+.anim-routed { position: relative; width: 240px; height: 130px; }
+.route-track { position: absolute; left: 30px; right: 90px; top: 50%; height: 2px; background: rgba(255,255,255,0.15); border-radius: 1px; transform: translateY(-50%); overflow: hidden; }
+.route-track::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--amber) 50%, transparent); animation: route-line-glow 2.4s linear infinite; }
+@keyframes route-line-glow {
+  0% { transform: translateX(-50%); opacity: 0; }
+  50% { opacity: 1; }
+  100% { transform: translateX(50%); opacity: 0; }
+}
+.route-origin { position: absolute; left: 6px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; background: rgba(255,255,255,0.1); border: 1.5px solid rgba(255,255,255,0.3); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,0.6); }
+.route-packet { position: absolute; top: 50%; left: 50px; width: 30px; height: 22px; background: var(--amber); border-radius: 5px; transform: translateY(-50%); animation: packet-travel 2.4s ease-in-out infinite; box-shadow: 0 4px 12px rgba(251, 191, 36, 0.45); display: flex; align-items: center; justify-content: center; }
+.route-packet::before { content: ''; position: absolute; top: -2px; left: 50%; transform: translateX(-50%); width: 16px; height: 4px; background: var(--amber); border-radius: 2px 2px 0 0; }
+@keyframes packet-travel {
+  0% { left: 50px; transform: translateY(-50%) scale(1); }
+  85% { left: 130px; transform: translateY(-50%) scale(1); }
+  92% { left: 130px; transform: translateY(-50%) scale(0.8); opacity: 0.5; }
+  100% { left: 130px; transform: translateY(-50%) scale(0); opacity: 0; }
+}
+.route-dest { position: absolute; right: 30px; top: 50%; transform: translateY(-50%); width: 56px; height: 56px; background: var(--amber); border-radius: 16px; display: flex; align-items: center; justify-content: center; color: var(--teal); font-weight: 800; font-size: 12px; animation: dest-receive 2.4s ease-in-out infinite; }
+@keyframes dest-receive {
+  0%, 80% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.45); transform: translateY(-50%) scale(1); }
+  90% { box-shadow: 0 0 0 12px rgba(251, 191, 36, 0); transform: translateY(-50%) scale(1.08); }
+  100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0); transform: translateY(-50%) scale(1); }
+}
+
+/* STAGE 3: ASSIGNED */
+.anim-assigned { position: relative; width: 180px; height: 130px; display: flex; align-items: center; justify-content: center; }
+.assigned-rings { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.assigned-ring { position: absolute; border-radius: 50%; border: 1.5px solid rgba(251, 191, 36, 0.4); animation: assigned-ring-expand 2.4s ease-out infinite; }
+.assigned-ring:nth-child(1) { width: 60px; height: 60px; animation-delay: 0s; }
+.assigned-ring:nth-child(2) { width: 60px; height: 60px; animation-delay: 0.8s; }
+.assigned-ring:nth-child(3) { width: 60px; height: 60px; animation-delay: 1.6s; }
+@keyframes assigned-ring-expand {
+  0% { width: 60px; height: 60px; opacity: 0.8; }
+  100% { width: 130px; height: 130px; opacity: 0; }
+}
+.assigned-spinner { position: absolute; width: 76px; height: 76px; border: 2px solid transparent; border-top-color: var(--amber); border-right-color: var(--amber); border-radius: 50%; animation: spin 1.6s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.assigned-avatar { width: 56px; height: 56px; background: #FFFFFF; border-radius: 50%; color: var(--teal); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 17px; z-index: 3; box-shadow: 0 6px 20px rgba(0,0,0,0.2); animation: assigned-pop 2.4s ease-in-out infinite; }
+@keyframes assigned-pop {
+  0% { transform: scale(0.7); opacity: 0; }
+  30%, 100% { transform: scale(1); opacity: 1; }
+}
+.assigned-check { position: absolute; bottom: 28px; right: 50%; margin-right: -36px; width: 22px; height: 22px; background: var(--green); border-radius: 50%; display: flex; align-items: center; justify-content: center; z-index: 4; animation: assigned-check-pop 2.4s ease-in-out infinite; border: 2px solid var(--teal); }
+@keyframes assigned-check-pop {
+  0%, 40% { transform: scale(0); opacity: 0; }
+  60%, 100% { transform: scale(1); opacity: 1; }
+}
+
+/* STAGE 4: ON THE WAY */
+.anim-onway { position: relative; width: 100%; height: 130px; }
+.onway-bg-track { position: absolute; bottom: 28px; left: 0; right: 0; height: 2px; background: repeating-linear-gradient(90deg, rgba(255,255,255,0.2) 0 6px, transparent 6px 12px); }
+.onway-character { position: absolute; bottom: 30px; left: 20px; width: 50px; height: 70px; animation: walker-travel 4s ease-in-out infinite; }
+@keyframes walker-travel {
+  0% { left: 20px; }
+  85% { left: 165px; }
+  100% { left: 175px; }
+}
+.walker-body { position: relative; width: 100%; height: 100%; animation: walker-bob 0.5s ease-in-out infinite; }
+@keyframes walker-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+.walker-head { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 22px; height: 22px; background: #F5D5B0; border-radius: 50%; z-index: 3; }
+.walker-cap { position: absolute; top: -3px; left: 50%; transform: translateX(-50%); width: 26px; height: 12px; background: var(--teal); border-radius: 50% 50% 4px 4px; z-index: 4; }
+.walker-cap::after { content: ''; position: absolute; bottom: -2px; left: 50%; transform: translateX(-50%); width: 30px; height: 4px; background: var(--teal); border-radius: 2px; }
+.walker-body-shirt { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); width: 28px; height: 28px; background: var(--amber); border-radius: 8px 8px 4px 4px; z-index: 2; }
+.walker-body-shirt::after { content: ''; position: absolute; top: 4px; left: 50%; transform: translateX(-50%); width: 2px; height: 16px; background: rgba(15, 76, 83, 0.3); }
+.walker-pants { position: absolute; top: 45px; left: 50%; transform: translateX(-50%); width: 20px; height: 18px; background: var(--text-primary); z-index: 1; }
+.walker-leg-l, .walker-leg-r { position: absolute; top: 60px; width: 7px; height: 12px; background: var(--text-primary); border-radius: 0 0 2px 2px; z-index: 1; }
+.walker-leg-l { left: 35%; animation: leg-l-step 0.5s ease-in-out infinite; transform-origin: top center; }
+.walker-leg-r { right: 35%; animation: leg-r-step 0.5s ease-in-out infinite; transform-origin: top center; }
+@keyframes leg-l-step { 0%, 100% { transform: rotate(-12deg); } 50% { transform: rotate(12deg); } }
+@keyframes leg-r-step { 0%, 100% { transform: rotate(12deg); } 50% { transform: rotate(-12deg); } }
+.walker-arm { position: absolute; top: 24px; right: -2px; width: 5px; height: 18px; background: #F5D5B0; border-radius: 2px; z-index: 3; transform-origin: top center; animation: arm-swing 0.5s ease-in-out infinite; }
+@keyframes arm-swing { 0%, 100% { transform: rotate(-15deg); } 50% { transform: rotate(15deg); } }
+.walker-bucket { position: absolute; top: 38px; right: -10px; width: 14px; height: 12px; background: #B8B8B8; border-radius: 0 0 3px 3px; border: 1.5px solid var(--text-primary); z-index: 3; animation: bucket-sway 0.5s ease-in-out infinite; }
+.walker-bucket::before { content: ''; position: absolute; top: -3px; left: 0; right: 0; height: 3px; border: 1.5px solid var(--text-primary); border-radius: 50% 50% 0 0; border-bottom: 0; }
+@keyframes bucket-sway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+.onway-destination { position: absolute; bottom: 22px; right: 8px; width: 100px; height: 56px; animation: dest-pulse-light 2s ease-in-out infinite; }
+@keyframes dest-pulse-light {
+  0%, 100% { filter: drop-shadow(0 0 0 rgba(251, 191, 36, 0)); }
+  50% { filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.6)); }
+}
+.coach-body { position: absolute; top: 0; left: 0; right: 0; bottom: 8px; background: transparent; border: 2.5px solid var(--amber); border-radius: 10px 16px 4px 4px; }
+.coach-windows { position: absolute; top: 8px; left: 8px; right: 18px; display: flex; gap: 4px; height: 14px; }
+.coach-window { flex: 1; background: var(--amber); opacity: 0.45; border-radius: 2px; }
+.coach-door { position: absolute; bottom: 14px; right: 8px; width: 8px; height: 22px; border: 1.5px solid var(--amber); border-radius: 1px; }
+.coach-wheels { position: absolute; bottom: 0; left: 14px; right: 14px; display: flex; justify-content: space-between; }
+.coach-wheel { width: 10px; height: 10px; background: var(--amber); border-radius: 50%; border: 2px solid var(--teal); }
+.coach-marker { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); width: 8px; height: 8px; background: var(--amber); border-radius: 50%; animation: marker-bounce 1.2s ease-in-out infinite; }
+.coach-marker::after { content: ''; position: absolute; bottom: -4px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid var(--amber); }
+@keyframes marker-bounce {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50% { transform: translateX(-50%) translateY(-3px); }
+}
+
+/* STAGE 5: RESOLVING — gear */
+.anim-resolving { position: relative; width: 200px; height: 130px; display: flex; align-items: center; justify-content: center; }
+.resolving-circle-bg { position: absolute; width: 120px; height: 120px; background: radial-gradient(circle, rgba(251, 191, 36, 0.18) 0%, transparent 65%); border-radius: 50%; animation: bg-pulse 2.4s ease-in-out infinite; }
+@keyframes bg-pulse {
+  0%, 100% { transform: scale(0.9); opacity: 0.6; }
+  50% { transform: scale(1.1); opacity: 1; }
+}
+.resolving-pulse-ring { position: absolute; width: 90px; height: 90px; border: 2px solid var(--amber); border-radius: 50%; opacity: 0; animation: resolving-out 2.4s ease-out infinite; }
+.resolving-pulse-ring:nth-child(2) { animation-delay: 0.8s; }
+.resolving-pulse-ring:nth-child(3) { animation-delay: 1.6s; }
+@keyframes resolving-out {
+  0% { transform: scale(0.5); opacity: 0; border-width: 2.5px; }
+  20% { opacity: 0.7; }
+  100% { transform: scale(1.6); opacity: 0; border-width: 1px; }
+}
+.spanner-wrap { position: relative; z-index: 3; width: 72px; height: 72px; animation: gear-rotate 4s linear infinite; }
+@keyframes gear-rotate {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* STAGE 6: RESOLVED — single confident check badge.
+   Color: deep amber #D97706 — complementary to the teal hero gradient,
+   signals "completion / gold standard achieved" and differentiates this
+   moment from the in-progress stages (which use teal accents).
+   Amber is already in the project palette (Screen 1 carousel ETA pills). */
+.anim-resolved {
+  position: relative;
+  width: 200px;
+  height: 130px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.resolved-circle-wrap {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* Static outer ring — slight amber tint */
+.resolved-ring {
+  position: absolute;
+  inset: 0;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  pointer-events: none;
+}
+/* Ripple — fires outward at the start of each loop iteration */
+.resolved-ripple {
+  position: absolute;
+  inset: 0;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  opacity: 0;
+  transform-origin: center;
+  pointer-events: none;
+  animation: resolved-ripple-out 2.8s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+}
+@keyframes resolved-ripple-out {
+  0%   { opacity: 0.55; transform: scale(1); border-width: 2px; }
+  60%  { opacity: 0; transform: scale(1.75); border-width: 1px; }
+  100% { opacity: 0; transform: scale(1.75); }
+}
+/* Inner filled circle — warm halo glow underneath for premium feel */
+.resolved-circle {
+  position: relative;
+  z-index: 3;
+  width: 72px;
+  height: 72px;
+  background: #FFFFFF;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.18),
+    0 0 24px rgba(22, 163, 74, 0.18);
+  animation: resolved-pop 2.8s cubic-bezier(0.18, 0.89, 0.32, 1.28) infinite;
+}
+@keyframes resolved-pop {
+  0%        { transform: scale(0.92); }
+  12%       { transform: scale(1.06); }
+  22%, 100% { transform: scale(1); }
+}
+/* Success-green check — same color family as the "Resolved · 15 min" eta-badge in the header */
+.resolved-check-path {
+  stroke-dasharray: 38;
+  stroke-dashoffset: 38;
+  animation: draw-check 2.8s ease-out infinite;
+}
+@keyframes draw-check {
+  0%, 14%   { stroke-dashoffset: 38; }
+  40%, 100% { stroke-dashoffset: 0; }
+}
+</style>
+</head>
+<body>
+
+<div class="phone-frame">
+  <div class="phone-screen">
+    <div class="slideshow-track">
+
+      <!-- ====================================== -->
+      <!-- SLIDE 1: REPORTED                       -->
+      <!-- ====================================== -->
+      <div class="slide">
+        <div class="phone-statusbar">
+          <span>9:41</span>
+          <div class="phone-statusbar-icons">
+            <div class="phone-statusbar-signal"><span></span><span></span><span></span><span></span></div>
+            <svg width="14" height="11" viewBox="0 0 14 11" fill="none"><path d="M7 1.5C9 1.5 11 2.5 12.5 4M7 4.5C8 4.5 9 5 9.5 5.5M7 8.5L7 8.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+            <div class="phone-statusbar-battery"><div class="phone-statusbar-battery-fill"></div></div>
+          </div>
+        </div>
+        <div class="phone-content">
+          <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div class="seen-logo-text">SEEN</div>
+            <div class="eta-badge">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7V12L15 14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              <span>~15 min</span>
+            </div>
+          </div>
+          <div class="complaint-meta">
+            <div class="complaint-ref">SN-K8M2P4</div>
+            <div class="complaint-title">Cleanliness · Berth cleaning</div>
+            <div class="complaint-loc">Coach S4 · Berth 31 · Train 12723</div>
+          </div>
+          <div class="hero-stage">
+            <div class="hero-title">Report received</div>
+            <div class="animation-stage">
+              <div class="anim-reported">
+                <div class="report-rings">
+                  <div class="report-ring"></div>
+                  <div class="report-ring"></div>
+                  <div class="report-ring"></div>
+                </div>
+                <div class="report-paper">
+                  <div class="report-paper-header"></div>
+                  <div class="report-paper-line l1"></div>
+                  <div class="report-paper-line l2"></div>
+                  <div class="report-paper-line l3"></div>
+                  <div class="report-paper-line l4"></div>
+                  <div class="report-paper-line l5"></div>
+                  <div class="report-stamp">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M5 12L10 17L19 8" stroke="white" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="staff-pending">Routing to OBHS</div>
+          </div>
+          <div class="stages-bar">
+            <div class="stage-pill current" data-slide="0"></div>
+            <div class="stage-pill" data-slide="1"></div><div class="stage-pill" data-slide="2"></div><div class="stage-pill" data-slide="3"></div><div class="stage-pill" data-slide="4"></div><div class="stage-pill" data-slide="5"></div>
+          </div>
+          <div class="stages-labels">
+            <div class="stage-label current" data-slide="0">Reported</div>
+            <div class="stage-label" data-slide="1">Routing</div>
+            <div class="stage-label" data-slide="2">Assigned</div>
+            <div class="stage-label" data-slide="3">On the way</div>
+            <div class="stage-label" data-slide="4">Resolving</div>
+            <div class="stage-label" data-slide="5">Done</div>
+          </div>
+          <div class="detail-rows">
+            <div class="detail-row">
+              <div class="detail-icon"><svg width="11" height="11" viewBox="0 0 24 24" fill="none"><path d="M5 12L10 17L19 8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></div>
+              <div class="detail-text"><strong>Submitted</strong> via QR scan at vestibule</div>
+              <div class="detail-time">9:43</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ====================================== -->
+      <!-- SLIDE 2: ROUTING                        -->
+      <!-- ====================================== -->
+      <div class="slide">
+        <div class="phone-statusbar">
+          <span>9:41</span>
+          <div class="phone-statusbar-icons">
+            <div class="phone-statusbar-signal"><span></span><span></span><span></span><span></span></div>
+            <svg width="14" height="11" viewBox="0 0 14 11" fill="none"><path d="M7 1.5C9 1.5 11 2.5 12.5 4M7 4.5C8 4.5 9 5 9.5 5.5M7 8.5L7 8.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+            <div class="phone-statusbar-battery"><div class="phone-statusbar-battery-fill"></div></div>
+          </div>
+        </div>
+        <div class="phone-content">
+          <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div class="seen-logo-text">SEEN</div>
+            <div class="eta-badge">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7V12L15 14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              <span>~13 min</span>
+            </div>
+          </div>
+          <div class="complaint-meta">
+            <div class="complaint-ref">SN-K8M2P4</div>
+            <div class="complaint-title">Cleanliness · Berth cleaning</div>
+            <div class="complaint-loc">Coach S4 · Berth 31 · Train 12723</div>
+          </div>
+          <div class="hero-stage">
+            <div class="hero-title">Routing to OBHS</div>
+            <div class="animation-stage">
+              <div class="anim-routed">
+                <div class="route-origin">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M5 12L10 17L19 8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </div>
+                <div class="route-track"></div>
+                <div class="route-packet">
+                  <svg width="12" height="9" viewBox="0 0 14 10" fill="none"><path d="M1 1L7 6L13 1" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </div>
+                <div class="route-dest">OBHS</div>
+              </div>
+            </div>
+            <div class="staff-pending">Matching with available staff</div>
+          </div>
+          <div class="stages-bar">
+            <div class="stage-pill done" data-slide="0"></div>
+            <div class="stage-pill current" data-slide="1"></div>
+            <div class="stage-pill" data-slide="2"></div><div class="stage-pill" data-slide="3"></div><div class="stage-pill" data-slide="4"></div><div class="stage-pill" data-slide="5"></div>
+          </div>
+          <div class="stages-labels">
+            <div class="stage-label done" data-slide="0">Reported</div>
+            <div class="stage-label current" data-slide="1">Routing</div>
+            <div class="stage-label" data-slide="2">Assigned</div>
+            <div class="stage-label" data-slide="3">On the way</div>
+            <div class="stage-label" data-slide="4">Resolving</div>
+            <div class="stage-label" data-slide="5">Done</div>
+          </div>
+          <div class="detail-rows">
+            <div class="detail-row">
+              <div class="detail-icon"><svg width="11" height="11" viewBox="0 0 24 24" fill="none"><path d="M5 12L10 17L19 8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></div>
+              <div class="detail-text"><strong>Routed</strong> to OBHS Supervisor — Coach S4</div>
+              <div class="detail-time">9:44</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ====================================== -->
+      <!-- SLIDE 3: ASSIGNED                       -->
+      <!-- ====================================== -->
+      <div class="slide">
+        <div class="phone-statusbar">
+          <span>9:41</span>
+          <div class="phone-statusbar-icons">
+            <div class="phone-statusbar-signal"><span></span><span></span><span></span><span></span></div>
+            <svg width="14" height="11" viewBox="0 0 14 11" fill="none"><path d="M7 1.5C9 1.5 11 2.5 12.5 4M7 4.5C8 4.5 9 5 9.5 5.5M7 8.5L7 8.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+            <div class="phone-statusbar-battery"><div class="phone-statusbar-battery-fill"></div></div>
+          </div>
+        </div>
+        <div class="phone-content">
+          <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div class="seen-logo-text">SEEN</div>
+            <div class="eta-badge">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7V12L15 14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              <span>~12 min</span>
+            </div>
+          </div>
+          <div class="complaint-meta">
+            <div class="complaint-ref">SN-K8M2P4</div>
+            <div class="complaint-title">Cleanliness · Berth cleaning</div>
+            <div class="complaint-loc">Coach S4 · Berth 31 · Train 12723</div>
+          </div>
+          <div class="hero-stage">
+            <div class="hero-title">Ramesh has been assigned</div>
+            <div class="animation-stage">
+              <div class="anim-assigned">
+                <div class="assigned-rings">
+                  <div class="assigned-ring"></div>
+                  <div class="assigned-ring"></div>
+                  <div class="assigned-ring"></div>
+                </div>
+                <div class="assigned-spinner"></div>
+                <div class="assigned-avatar">RK</div>
+                <div class="assigned-check">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none"><path d="M5 12L10 17L19 8" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </div>
+              </div>
+            </div>
+            <div class="staff-row">
+              <div class="staff-avatar">RK</div>
+              <div class="staff-info">
+                <div class="staff-name">Ramesh K.</div>
+                <div class="staff-role">OBHS · Coach S2–S6 Zone</div>
+              </div>
+              <button class="call-btn">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M5 4C5 4 6 3 8 3C8 6 10 8 10 8L8 10C8 10 11 14 14 16L16 14C16 14 18 16 21 16C21 18 20 19 20 19C16 21 4 9 5 4Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>
+                Call
+              </button>
+            </div>
+          </div>
+          <div class="stages-bar">
+            <div class="stage-pill done" data-slide="0"></div>
+            <div class="stage-pill done" data-slide="1"></div>
+            <div class="stage-pill current" data-slide="2"></div>
+            <div class="stage-pill" data-slide="3"></div><div class="stage-pill" data-slide="4"></div><div class="stage-pill" data-slide="5"></div>
+          </div>
+          <div class="stages-labels">
+            <div class="stage-label done" data-slide="0">Reported</div>
+            <div class="stage-label done" data-slide="1">Routing</div>
+            <div class="stage-label current" data-slide="2">Assigned</div>
+            <div class="stage-label" data-slide="3">On the way</div>
+            <div class="stage-label" data-slide="4">Resolving</div>
+            <div class="stage-label" data-slide="5">Done</div>
+          </div>
+          <div class="detail-rows">
+            <div class="detail-row">
+              <div class="detail-icon"><svg width="11" height="11" viewBox="0 0 24 24" fill="none"><path d="M5 12L10 17L19 8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></div>
+              <div class="detail-text"><strong>Assigned</strong> to Ramesh K.</div>
+              <div class="detail-time">9:45</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ====================================== -->
+      <!-- SLIDE 4: ON THE WAY                     -->
+      <!-- ====================================== -->
+      <div class="slide">
+        <div class="phone-statusbar">
+          <span>9:41</span>
+          <div class="phone-statusbar-icons">
+            <div class="phone-statusbar-signal"><span></span><span></span><span></span><span></span></div>
+            <svg width="14" height="11" viewBox="0 0 14 11" fill="none"><path d="M7 1.5C9 1.5 11 2.5 12.5 4M7 4.5C8 4.5 9 5 9.5 5.5M7 8.5L7 8.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+            <div class="phone-statusbar-battery"><div class="phone-statusbar-battery-fill"></div></div>
+          </div>
+        </div>
+        <div class="phone-content">
+          <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div class="seen-logo-text">SEEN</div>
+            <div class="eta-badge">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7V12L15 14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              <span>~8 min</span>
+            </div>
+          </div>
+          <div class="complaint-meta">
+            <div class="complaint-ref">SN-K8M2P4</div>
+            <div class="complaint-title">Cleanliness · Berth cleaning</div>
+            <div class="complaint-loc">Coach S4 · Berth 31 · Train 12723</div>
+          </div>
+          <div class="hero-stage">
+            <div class="hero-title">Ramesh is on the way</div>
+            <div class="animation-stage">
+              <div class="anim-onway">
+                <div class="onway-bg-track"></div>
+                <div class="onway-character">
+                  <div class="walker-body">
+                    <div class="walker-cap"></div>
+                    <div class="walker-head"></div>
+                    <div class="walker-body-shirt"></div>
+                    <div class="walker-pants"></div>
+                    <div class="walker-leg-l"></div>
+                    <div class="walker-leg-r"></div>
+                    <div class="walker-arm"></div>
+                    <div class="walker-bucket"></div>
+                  </div>
+                </div>
+                <div class="onway-destination">
+                  <div class="coach-marker"></div>
+                  <div class="coach-body">
+                    <div class="coach-windows">
+                      <div class="coach-window"></div>
+                      <div class="coach-window"></div>
+                      <div class="coach-window"></div>
+                      <div class="coach-window"></div>
+                    </div>
+                    <div class="coach-door"></div>
+                  </div>
+                  <div class="coach-wheels">
+                    <div class="coach-wheel"></div>
+                    <div class="coach-wheel"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="staff-row">
+              <div class="staff-avatar">RK</div>
+              <div class="staff-info">
+                <div class="staff-name">Ramesh K.</div>
+                <div class="staff-role">OBHS · arriving in 8 min</div>
+              </div>
+              <button class="call-btn">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M5 4C5 4 6 3 8 3C8 6 10 8 10 8L8 10C8 10 11 14 14 16L16 14C16 14 18 16 21 16C21 18 20 19 20 19C16 21 4 9 5 4Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>
+                Call
+              </button>
+            </div>
+          </div>
+          <div class="stages-bar">
+            <div class="stage-pill done" data-slide="0"></div>
+            <div class="stage-pill done" data-slide="1"></div>
+            <div class="stage-pill done" data-slide="2"></div>
+            <div class="stage-pill current" data-slide="3"></div>
+            <div class="stage-pill" data-slide="4"></div><div class="stage-pill" data-slide="5"></div>
+          </div>
+          <div class="stages-labels">
+            <div class="stage-label done" data-slide="0">Reported</div>
+            <div class="stage-label done" data-slide="1">Routing</div>
+            <div class="stage-label done" data-slide="2">Assigned</div>
+            <div class="stage-label current" data-slide="3">On the way</div>
+            <div class="stage-label" data-slide="4">Resolving</div>
+            <div class="stage-label" data-slide="5">Done</div>
+          </div>
+          <div class="detail-rows">
+            <div class="detail-row">
+              <div class="detail-icon"><svg width="11" height="11" viewBox="0 0 24 24" fill="none"><path d="M5 12L10 17L19 8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></div>
+              <div class="detail-text"><strong>Dispatched</strong> · arriving soon to the reporting site</div>
+              <div class="detail-time">9:46</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ====================================== -->
+      <!-- SLIDE 5: RESOLVING                      -->
+      <!-- ====================================== -->
+      <div class="slide">
+        <div class="phone-statusbar">
+          <span>9:41</span>
+          <div class="phone-statusbar-icons">
+            <div class="phone-statusbar-signal"><span></span><span></span><span></span><span></span></div>
+            <svg width="14" height="11" viewBox="0 0 14 11" fill="none"><path d="M7 1.5C9 1.5 11 2.5 12.5 4M7 4.5C8 4.5 9 5 9.5 5.5M7 8.5L7 8.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+            <div class="phone-statusbar-battery"><div class="phone-statusbar-battery-fill"></div></div>
+          </div>
+        </div>
+        <div class="phone-content">
+          <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div class="seen-logo-text">SEEN</div>
+            <div class="eta-badge">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7V12L15 14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              <span>~5 min</span>
+            </div>
+          </div>
+          <div class="complaint-meta">
+            <div class="complaint-ref">SN-K8M2P4</div>
+            <div class="complaint-title">Cleanliness · Berth cleaning</div>
+            <div class="complaint-loc">Coach S4 · Berth 31 · Train 12723</div>
+          </div>
+          <div class="hero-stage">
+            <div class="hero-title">Cleaning in progress</div>
+            <div class="hero-sub">Cleaning the berth · 5 min remaining</div>
+            <div class="animation-stage">
+              <div class="anim-resolving">
+                <div class="resolving-circle-bg"></div>
+                <div class="resolving-pulse-ring"></div>
+                <div class="resolving-pulse-ring"></div>
+                <div class="resolving-pulse-ring"></div>
+                <div class="spanner-wrap">
+                  <svg width="72" height="72" viewBox="0 0 64 64" fill="none">
+                    <path d="M28 4 L36 4 L37.5 12 Q41 13 44 15 L51 11 L53 13 L49 20 Q51 23 52 26.5 L60 28 L60 36 L52 37.5 Q51 41 49 44 L53 51 L51 53 L44 49 Q41 51 37.5 52 L36 60 L28 60 L26.5 52 Q23 51 20 49 L13 53 L11 51 L15 44 Q13 41 12 37.5 L4 36 L4 28 L12 26.5 Q13 23 15 20 L11 13 L13 11 L20 15 Q23 13 26.5 12 L28 4 Z" fill="#FBBF24"/>
+                    <circle cx="32" cy="32" r="10" fill="#FAFAF7"/>
+                    <circle cx="32" cy="32" r="4" fill="#FBBF24"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
+            <div class="staff-row">
+              <div class="staff-avatar">RK</div>
+              <div class="staff-info">
+                <div class="staff-name">Ramesh K.</div>
+                <div class="staff-role">OBHS · on site · 5 min remaining</div>
+              </div>
+              <button class="call-btn">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M5 4C5 4 6 3 8 3C8 6 10 8 10 8L8 10C8 10 11 14 14 16L16 14C16 14 18 16 21 16C21 18 20 19 20 19C16 21 4 9 5 4Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>
+                Call
+              </button>
+            </div>
+          </div>
+          <div class="stages-bar">
+            <div class="stage-pill done" data-slide="0"></div>
+            <div class="stage-pill done" data-slide="1"></div>
+            <div class="stage-pill done" data-slide="2"></div>
+            <div class="stage-pill done" data-slide="3"></div>
+            <div class="stage-pill current" data-slide="4"></div>
+            <div class="stage-pill" data-slide="5"></div>
+          </div>
+          <div class="stages-labels">
+            <div class="stage-label done" data-slide="0">Reported</div>
+            <div class="stage-label done" data-slide="1">Routing</div>
+            <div class="stage-label done" data-slide="2">Assigned</div>
+            <div class="stage-label done" data-slide="3">On the way</div>
+            <div class="stage-label current" data-slide="4">Resolving</div>
+            <div class="stage-label" data-slide="5">Done</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ====================================== -->
+      <!-- SLIDE 6: RESOLVED                       -->
+      <!-- ====================================== -->
+      <div class="slide">
+        <div class="phone-statusbar">
+          <span>9:41</span>
+          <div class="phone-statusbar-icons">
+            <div class="phone-statusbar-signal"><span></span><span></span><span></span><span></span></div>
+            <svg width="14" height="11" viewBox="0 0 14 11" fill="none"><path d="M7 1.5C9 1.5 11 2.5 12.5 4M7 4.5C8 4.5 9 5 9.5 5.5M7 8.5L7 8.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+            <div class="phone-statusbar-battery"><div class="phone-statusbar-battery-fill"></div></div>
+          </div>
+        </div>
+        <div class="phone-content">
+          <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div class="seen-logo-text">SEEN</div>
+            <div class="eta-badge done">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none"><path d="M5 12L10 17L19 8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+              <span>Resolved · 15 min</span>
+            </div>
+          </div>
+          <div class="complaint-meta">
+            <div class="complaint-ref">SN-K8M2P4</div>
+            <div class="complaint-title">Cleanliness · Berth cleaning</div>
+            <div class="complaint-loc">Coach S4 · Berth 31 · Train 12723</div>
+          </div>
+          <div class="hero-stage resolved">
+            <div class="hero-title">Fixed in 15 minutes</div>
+            <div class="hero-sub">Berth cleaned · Photo proof attached</div>
+            <div class="animation-stage">
+              <div class="anim-resolved">
+                <div class="resolved-circle-wrap">
+                  <div class="resolved-ring"></div>
+                  <div class="resolved-ripple"></div>
+                  <div class="resolved-circle">
+                    <svg width="38" height="38" viewBox="0 0 24 24" fill="none">
+                      <path class="resolved-check-path" d="M5 12L10 17L19 8" stroke="#16A34A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="proof-card">
+            <div class="proof-photo">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+                <rect x="3" y="6" width="18" height="14" rx="2.5" stroke="currentColor" stroke-width="1.6"/>
+                <circle cx="12" cy="13" r="3.8" stroke="currentColor" stroke-width="1.6"/>
+                <path d="M8 6L9.5 4H14.5L16 6" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                <circle cx="17" cy="9.5" r="0.7" fill="currentColor"/>
+              </svg>
+            </div>
+            <div class="proof-info">
+              <div class="proof-label">Photo evidence</div>
+              <div class="proof-title">Berth cleaned · S4/31</div>
+              <div class="proof-meta">Uploaded 9:58 PM by Ramesh K.</div>
+              <span class="proof-view">View full image →</span>
+            </div>
+          </div>
+          <div class="stages-bar">
+            <div class="stage-pill done" data-slide="0"></div>
+            <div class="stage-pill done" data-slide="1"></div>
+            <div class="stage-pill done" data-slide="2"></div>
+            <div class="stage-pill done" data-slide="3"></div>
+            <div class="stage-pill done" data-slide="4"></div>
+            <div class="stage-pill done-final" data-slide="5"></div>
+          </div>
+          <div class="stages-labels">
+            <div class="stage-label done" data-slide="0">Reported</div>
+            <div class="stage-label done" data-slide="1">Routing</div>
+            <div class="stage-label done" data-slide="2">Assigned</div>
+            <div class="stage-label done" data-slide="3">On the way</div>
+            <div class="stage-label done" data-slide="4">Resolving</div>
+            <div class="stage-label done-final" data-slide="5">Done</div>
+          </div>
+          <div class="confirm-card">
+            <div class="confirm-prompt">Does this look resolved?</div>
+            <div class="confirm-sub">Your honest feedback helps us improve.</div>
+            <div class="confirm-actions">
+              <button class="confirm-btn yes yes-tap-target">Yes, resolved</button>
+              <button class="confirm-btn no">Not really</button>
+              <!-- Frosted-glass cursor indicator — same visual as Screen 1's auto-tap selector -->
+              <div class="tap-cursor"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const track = document.querySelector('.slideshow-track');
+  const slides = document.querySelectorAll('.slide');
+  if (!track || !slides.length) return;
+  
+  const SLIDE_WIDTH = 390;
+  const TOTAL_SLIDES = slides.length; // 6
+  const AUTO_ADVANCE_MS = 4000; // ~4 seconds per slide
+  
+  let currentIndex = 0;
+  let advanceTimer = null;
+  
+  function goToSlide(index) {
+    // Clamp index to valid range, loop back to 0 at the end
+    if (index >= TOTAL_SLIDES) index = 0;
+    if (index < 0) index = TOTAL_SLIDES - 1;
+    
+    currentIndex = index;
+    
+    // Move the track
+    track.style.transform = 'translateX(' + (-SLIDE_WIDTH * index) + 'px)';
+    
+    // Update active class on slides (used to trigger slide-specific animations)
+    slides.forEach((slide, i) => {
+      if (i === index) {
+        slide.classList.add('is-active');
+      } else {
+        slide.classList.remove('is-active');
+      }
+    });
+    
+    // Reset the auto-advance timer
+    resetTimer();
+  }
+  
+  function advance() {
+    goToSlide(currentIndex + 1);
+  }
+  
+  function resetTimer() {
+    if (advanceTimer) clearTimeout(advanceTimer);
+    advanceTimer = setTimeout(advance, AUTO_ADVANCE_MS);
+  }
+  
+  // Click navigation — only stages 0-5 are clickable (slides 1-6)
+  document.querySelectorAll('[data-slide]').forEach(el => {
+    el.addEventListener('click', function(e) {
+      e.stopPropagation();
+      const target = parseInt(this.getAttribute('data-slide'), 10);
+      if (!isNaN(target) && target >= 0 && target < TOTAL_SLIDES) {
+        goToSlide(target);
+      }
+    });
+  });
+  
+  // Initialize at slide 0
+  goToSlide(0);
+})();
+</script>
+
+</body>
+</html>
